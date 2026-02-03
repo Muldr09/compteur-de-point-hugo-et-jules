@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Jauges HUGO & JULES</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f0f0f0;
+    padding: 20px;
+}
+
+.container {
+    display: flex;
+    gap: 40px;
+}
+
+.gauge-box {
+    background: #fff;
+    padding: 15px;
+    border-radius: 6px;
+    width: 280px;
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.gauge-container {
+    position: relative;
+    width: 60px;
+    height: 250px;
+    border: 2px solid #333;
+    margin: 0 auto;
+}
+
+.gauge-fill {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 0%;
+    transition: height 0.3s;
+}
+
+/* Couleurs */
+.fill-hugo { background: #1b5e20; }   /* vert foncé */
+.fill-jules { background: #6a1b9a; }  /* violet */
+
+.graduations {
+    position: absolute;
+    right: -35px;
+    top: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: 12px;
+}
+
+.value {
+    text-align: center;
+    margin-top: 8px;
+    font-weight: bold;
+}
+
+.message {
+    text-align: center;
+    color: red;
+    height: 18px;
+}
+
+.actions button {
+    width: 100%;
+    margin-top: 5px;
+}
+
+.history {
+    margin-top: 10px;
+    max-height: 150px;
+    overflow-y: auto;
+    font-size: 13px;
+    border-top: 1px solid #ddd;
+    padding-top: 5px;
+}
+
+.history div {
+    margin-bottom: 3px;
+}
+
+button {
+    padding: 6px;
+    cursor: pointer;
+}
+
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-content {
+    background: #fff;
+    padding: 20px;
+    width: 300px;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+</style>
+</head>
+
+<body>
+
+<button onclick="openModal()">Créer un bouton</button>
+
+<div class="container">
+
+    <!-- HUGO -->
+    <div class="gauge-box">
+        <h2>HUGO</h2>
+        <div class="gauge-container">
+            <div class="gauge-fill fill-hugo" id="fill-hugo"></div>
+            <div class="graduations">
+                <span>50</span><span>40</span><span>30</span>
+                <span>20</span><span>10</span><span>0</span>
+            </div>
+        </div>
+        <div class="value">Valeur : <span id="value-hugo">0</span></div>
+        <div class="message" id="msg-hugo"></div>
+        <div class="actions" id="actions-hugo"></div>
+        <div class="history" id="history-hugo"></div>
+    </div>
+
+    <!-- JULES -->
+    <div class="gauge-box">
+        <h2>JULES</h2>
+        <div class="gauge-container">
+            <div class="gauge-fill fill-jules" id="fill-jules"></div>
+            <div class="graduations">
+                <span>50</span><span>40</span><span>30</span>
+                <span>20</span><span>10</span><span>0</span>
+            </div>
+        </div>
+        <div class="value">Valeur : <span id="value-jules">0</span></div>
+        <div class="message" id="msg-jules"></div>
+        <div class="actions" id="actions-jules"></div>
+        <div class="history" id="history-jules"></div>
+    </div>
+
+</div>
+
+<!-- MODALE -->
+<div class="modal" id="modal">
+    <div class="modal-content">
+        <h3>Nouveau bouton</h3>
+
+        <select id="target">
+            <option value="hugo">HUGO</option>
+            <option value="jules">JULES</option>
+        </select>
+
+        <select id="type">
+            <option value="add">Ajout</option>
+            <option value="remove">Retrait</option>
+        </select>
+
+        <input id="desc" placeholder="Description">
+        <input id="pts" type="number" min="1" placeholder="Points">
+
+        <button onclick="createButton()">Créer</button>
+        <button onclick="closeModal()">Annuler</button>
+    </div>
+</div>
+
+<script>
+const maxValue = 50;
+
+const gauges = {
+    hugo: { value: 0 },
+    jules: { value: 0 }
+};
+
+function updateGauge(name) {
+    const g = gauges[name];
+    document.getElementById("fill-" + name).style.height =
+        (g.value / maxValue * 100) + "%";
+    document.getElementById("value-" + name).textContent = g.value;
+}
+
+function addHistory(name, text) {
+    const h = document.getElementById("history-" + name);
+    const line = document.createElement("div");
+    line.textContent = text;
+    h.prepend(line);
+}
+
+function applyChange(name, amount, label) {
+    const msg = document.getElementById("msg-" + name);
+    msg.textContent = "";
+
+    if (amount < 0 && gauges[name].value + amount < 0) {
+        msg.textContent = "Pas assez de points";
+        return;
+    }
+
+    gauges[name].value += amount;
+    if (gauges[name].value > maxValue) gauges[name].value = maxValue;
+
+    updateGauge(name);
+
+    const sign = amount > 0 ? "+" : "";
+    addHistory(
+        name,
+        `${label} (${sign}${amount}) → ${gauges[name].value}`
+    );
+}
+
+function openModal() {
+    document.getElementById("modal").style.display = "flex";
+}
+
+function closeModal() {
+    document.getElementById("modal").style.display = "none";
+}
+
+function createButton() {
+    const target = document.getElementById("target").value;
+    const type = document.getElementById("type").value;
+    const desc = document.getElementById("desc").value;
+    const pts = parseInt(document.getElementById("pts").value);
+
+    if (!desc || !pts) return;
+
+    const amount = type === "add" ? pts : -pts;
+
+    const btn = document.createElement("button");
+    btn.textContent = `${desc} (${amount > 0 ? "+" : ""}${amount})`;
+    btn.onclick = () => applyChange(target, amount, desc);
+
+    document.getElementById("actions-" + target).appendChild(btn);
+
+    closeModal();
+    document.getElementById("desc").value = "";
+    document.getElementById("pts").value = "";
+}
+</script>
+
+</body>
+</html>
